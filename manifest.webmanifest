@@ -1,0 +1,13 @@
+{
+  "name": "ReaderWeb",
+  "short_name": "ReaderWeb",
+  "description": "Pembaca ebook EPUB dan TXT",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17171a",
+  "theme_color": "#1b1b1f",
+  "icons": [
+    {"src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%232f6fed'/%3E%3Cpath d='M136 120h112c18 0 32 8 32 24v248c0-12-12-20-30-20H136zM376 120H264c-18 0-32 8-32 24v248c0-12 12-20 30-20h114z' fill='%23fff'/%3E%3C/svg%3E", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

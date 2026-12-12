@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>ReaderWeb</title>
+<meta name="claude:search" content="ReaderWeb adalah pembaca ebook di browser untuk berkas EPUB, PDF, dan TXT, mirip Moon Reader atau Lithium. Punya perpustakaan berupa rak sampul buku, daftar isi, tema terang, sepia, gelap, dan hitam, ukuran huruf, mode halaman atau gulir, serta progres tersimpan. Mengubah PDF dan TXT ke EPUB otomatis. Ada animasi membalik halaman, filter redup dan hangat, serta cara membuka halaman, font, margin, dan warna bisa diatur. Bisa dipasang sebagai PWA.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1f">
+<link href="https://fonts.googleapis.com/css2?family=Literata&family=Merriweather&family=Atkinson+Hyperlegible&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#fafafa;--fg:#1d1d1f;--mut:#6b6b72;--card:#fff;--bd:#ddd;--ac:#2f6fed;box-sizing:border-box}
+:root:not([data-theme="light"]){color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#17171a;--fg:#e4e4e6;--mut:#9a9aa2;--card:#222226;--bd:#35353a;--ac:#6b9bff}}
+:root[data-theme=light]{--bg:#fafafa;--fg:#1d1d1f;--mut:#6b6b72;--card:#fff;--bd:#ddd;--ac:#2f6fed}
+:root[data-theme=sepia]{--bg:#f4ecd8;--fg:#4a3b2a;--mut:#8a7860;--card:#efe4cb;--bd:#d9c9a5;--ac:#a0561c}
+:root[data-theme=dark]{--bg:#17171a;--fg:#e4e4e6;--mut:#9a9aa2;--card:#222226;--bd:#35353a;--ac:#6b9bff;color-scheme:dark}
+:root[data-theme=black]{--bg:#000;--fg:#c9c9cc;--mut:#7a7a80;--card:#111;--bd:#2a2a2e;--ac:#6b9bff;color-scheme:dark}
+:root[data-theme=custom]{--card:color-mix(in srgb,var(--bg),var(--fg) 8%);--bd:color-mix(in srgb,var(--bg),var(--fg) 20%);--mut:color-mix(in srgb,var(--fg),var(--bg) 40%);--ac:#6b9bff}
+.sheet h4{margin:16px 0 0;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.row input[type=color]{width:44px;height:32px;padding:0;border:1px solid var(--bd);background:none}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px system-ui,-apple-system,"Segoe UI",sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.hide{display:none!important}
+#lib{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+#lib h1{margin:0 0 4px;font-size:26px}
+.sub{color:var(--mut);margin:0 0 18px}
+#drop{border:2px dashed var(--bd);border-radius:14px;padding:26px;text-align:center;margin-bottom:22px;color:var(--mut)}
+#drop.on{border-color:var(--ac)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}
+.bk{position:relative;aspect-ratio:2/3;border-radius:4px;overflow:hidden;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);background:var(--card);display:flex;flex-direction:column;justify-content:center;padding:12px;gap:6px}
+.bk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bk b{position:relative;font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.bk small{position:relative;opacity:.75;font-size:13px}
+.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.4)}.bar i{display:block;height:100%;background:var(--ac)}
+.del,.ex,.oc{position:absolute;top:6px;padding:2px 8px;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:6px}.del{right:6px}.ex{left:6px}.oc{top:32px;left:6px}
+#rd{perspective:1800px;position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.top,.bot{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-color:var(--bd);border-style:solid;border-width:0}
+.top{border-bottom-width:1px}.bot{border-top-width:1px;font-size:13px;color:var(--mut);justify-content:space-between}
+.top .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#v{flex:1;overflow:hidden;position:relative}
+#v.sc{overflow-y:auto}
+#c{padding:0 var(--mg,22px);max-width:100%}
+#v.sc #c{max-width:720px;margin:0 auto;padding:24px var(--mg,22px) 80px}
+#c img{max-width:100%;max-height:100%;height:auto;break-inside:avoid;object-fit:contain}
+#c img.pg{display:block;margin:0 auto 12px;break-after:column}
+.hf{overflow:hidden;margin:0 auto;break-after:column}#v.sc .hf{margin-bottom:12px}
+#c .hf img.pg{max-width:none;max-height:none;margin:0;break-after:auto}
+#ov{position:fixed;inset:0;pointer-events:none;z-index:8;background:linear-gradient(rgba(255,150,40,var(--wm,0)),rgba(255,150,40,var(--wm,0))),rgba(0,0,0,var(--dm,0))}
+:root[data-theme=dark] #c img.pg,:root[data-theme=black] #c img.pg{filter:invert(1) hue-rotate(180deg)}
+:root[data-theme=sepia] #c img.pg{filter:sepia(.4)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) #c img.pg{filter:invert(1) hue-rotate(180deg)}}
+#c p{margin:0 0 var(--ps,.8em);text-align:var(--al,justify);hyphens:auto;text-indent:var(--ti,0)}
+#c h1+p,#c h2+p,#c h3+p{text-indent:0}
+#c h2{margin:1.4em 0 .6em;font-size:1.2em;font-family:system-ui,sans-serif;text-indent:0}
+#c h1,#c h2,#c h3{line-height:1.25;break-after:avoid}
+#c a{color:var(--ac)}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:70%;overflow:auto;background:var(--card);border-top:1px solid var(--bd);border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;max-width:640px;margin:0 auto}
+.row{display:flex;align-items:center;gap:10px;margin:12px 0}.row>label{width:90px;color:var(--mut);font-size:14px}
+.row input[type=range]{flex:1}
+.th{display:flex;gap:8px}.th button{width:44px;height:44px;border-radius:50%;padding:0}
+.toc button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none}
+.toc button.cur{color:var(--ac);font-weight:600}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;z-index:9}
+</style></head>
+<body>
+<div id="lib">
+  <h1>ReaderWeb</h1>
+  <p class="sub">Pembaca ebook offline-first. Berkas tersimpan di perangkatmu, tidak diunggah ke mana pun.</p>
+  <div id="drop"><p style="margin:0 0 12px">Seret berkas <b>.epub</b>, <b>.pdf</b> atau <b>.txt</b> ke sini</p>
+    <button class="p" id="pick">Pilih berkas</button>
+    <label style="display:block;margin-top:12px;font-size:14px"><input type="checkbox" id="ae"> Ubah PDF dan TXT ke EPUB otomatis saat impor</label>
+    <label style="display:block;margin-top:8px;font-size:14px">OCR: <select id="oq"><option value="l">Ringan (pelan, komputer tetap lancar)</option><option value="c">Cepat (berat)</option></select></label><input id="f" type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden></div>
+  <div id="grid"></div>
+  <p id="empty" class="sub hide">Belum ada buku. Tambahkan berkas pertamamu di atas.</p>
+</div>
+
+<div id="rd" class="hide">
+  <div class="top" id="tb"><button id="back">←</button><span class="t" id="ttl"></span><button id="tocb">☰</button><button id="aa">Aa</button></div>
+  <div id="v"><div id="c"></div></div>
+  <div class="bot" id="bb"><span id="chn"></span><input type="range" id="sk" min="0" max="1000" style="flex:1"><span id="pct"></span></div>
+  <div class="sheet hide" id="set">
+    <div class="row"><label>Tema</label><div class="th" id="ths"></div></div>
+    <div class="row"><label>Huruf</label><input type="range" id="fs" min="13" max="32" step="1"></div>
+    <div class="row"><label>Spasi</label><input type="range" id="lh" min="1.2" max="2.2" step="0.1"></div>
+    <div class="row"><label>Font</label><select id="ff"><option value="Georgia,serif">Serif</option><option value="system-ui,sans-serif">Sans</option><option value="'Courier New',monospace">Mono</option><option value="Literata,Georgia,serif">Literata</option><option value="Merriweather,Georgia,serif">Merriweather</option><option value="'Atkinson Hyperlegible',system-ui,sans-serif">Atkinson (mudah dibaca)</option><option value="Verdana,sans-serif">Verdana</option><option value="'Times New Roman',serif">Times</option></select></div>
+    <div class="row"><label>Font sendiri</label><button id="fb">Pilih .ttf/.otf/.woff</button><input id="fi" type="file" accept=".ttf,.otf,.woff,.woff2" hidden></div>
+    <div class="row"><label>Margin</label><input type="range" id="mg" min="8" max="60" step="2"></div>
+    <div class="row"><label>Paragraf</label><input type="range" id="ps" min="0" max="2" step="0.2"></div>
+    <div class="row"><label>Rata</label><select id="al"><option value="justify">Kiri-kanan</option><option value="left">Kiri</option></select></div>
+    <div class="row"><label>Indentasi</label><select id="ti"><option value="0">Tidak</option><option value="1.4em">Ya</option></select></div>
+    <div class="row"><label>Gaya buku</label><button id="gb">Terapkan tampilan seperti buku</button></div>
+    <div class="row"><label>Warna</label><input type="color" id="cbg"><input type="color" id="cfg"><small style="color:var(--mut)">latar & teks (tema C)</small></div>
+    <h4>Buka halaman</h4>
+    <div class="row"><label>Mode</label><select id="md"><option value="page">Halaman</option><option value="scroll">Gulir</option></select></div>
+    <div class="row"><label>Cara</label><select id="nv"><option value="both">Ketuk + geser</option><option value="tap">Ketuk saja</option><option value="swipe">Geser saja</option></select></div>
+    <div class="row"><label>Zona ketuk</label><input type="range" id="tz" min="15" max="45" step="5"></div>
+    <div class="row"><label>Arah</label><select id="iv"><option value="0">Kanan = maju</option><option value="1">Kiri = maju</option></select></div>
+    <div class="row"><label>Animasi</label><select id="an"><option value="f">Balik halaman</option><option value="s">Halus</option><option value="n">Tanpa</option></select></div>
+    <h4>Kenyamanan</h4>
+    <div class="row"><label>Lebar teks</label><input type="range" id="mw" min="480" max="1100" step="20"></div>
+    <div class="row"><label>Redup</label><input type="range" id="dm" min="0" max="0.7" step="0.05"></div>
+    <div class="row"><label>Hangat</label><input type="range" id="wm" min="0" max="0.5" step="0.05"></div>
+    <div class="row"><label>Scan 2 hlm</label><select id="sp"><option value="a">Pisah jadi 1 halaman</option><option value="n">Biarkan</option></select></div>
+    <div class="row"><label>Layar</label><button id="fsb">Layar penuh</button></div>
+    <button id="cs">Tutup</button>
+  </div>
+  <div class="sheet toc hide" id="toc"></div>
+</div>
+<div id="ov"></div>
+<div id="msg" class="hide"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+const $=s=>document.querySelector(s);
+const THEMES={auto:'#888',light:'#fafafa',sepia:'#f4ecd8',dark:'#17171a',black:'#000',custom:'#8a8a8a'};
+let S={theme:'auto',fs:19,lh:1.7,ff:'Georgia,serif',md:'page',bg:'#1a1b26',fg:'#c0caf5',mg:22,ps:0.8,al:'justify',nv:'both',tz:30,iv:'0',an:'f',dm:0,wm:0,mw:760,sp:'a',ae:1,ti:'0',oq:'l'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('rw-s')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('rw-s',JSON.stringify(S))}catch(e){}};
+let db=null,mem={},book=null,ci=0,bars=true;
+
+function msg(t,ms){const m=$('#msg');m.textContent=t;m.classList.remove('hide');clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.add('hide'),ms||7000)}
+/* ---------- storage ---------- */
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('readerweb',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('b'))d.createObjectStore('b',{keyPath:'id'});if(!d.objectStoreNames.contains('pg'))d.createObjectStore('pg',{keyPath:'id'})};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})}
+function req(mode,fn,store){return new Promise((res,rej)=>{if(!db){res(fn(null));return}const t=db.transaction(store||'b',mode);const q=fn(t.objectStore(store||'b'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const put=b=>db?req('readwrite',s=>s.put(b)):(mem[b.id]=b);
+const del=id=>db?req('readwrite',s=>s.delete(id)):delete mem[id];
+const all=()=>db?req('readonly',s=>s.getAll()):Object.values(mem);
+const get=id=>db?req('readonly',s=>s.get(id)):mem[id];
+/* gambar halaman PDF di store terpisah, supaya rak buku tidak ikut memuatnya */
+const pgGet=id=>db?req('readonly',s=>s.get(id),'pg'):mem[id];
+const pgPut=(id,src)=>db?req('readwrite',s=>s.put({id,src}),'pg'):(mem[id]=src);
+const pgClear=bid=>db?req('readwrite',s=>s.delete(IDBKeyRange.bound(bid+':pg:',bid+':pg:\uffff')),'pg'):Object.keys(mem).filter(k=>k.startsWith(bid+':pg:')).forEach(k=>delete mem[k]);
+
+/* ---------- import ---------- */
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function parseTxt(txt,name){
+  const raw=txt.replace(/\r/g,'').trim();
+  // pisah per paragraf (baris kosong); kalau berkas tidak punya baris kosong, baru pakai tiap baris
+  const parts=(/\n\s*\n/.test(raw)?raw.split(/\n\s*\n/):raw.split(/\n/)).map(p=>p.trim().replace(/\n+/g,' ')).filter(Boolean);
+  const ch=[];let cur=[],n=0;
+  for(const p of parts){cur.push('<p>'+esc(p)+'</p>');n+=p.length;if(n>18000){ch.push(cur.join(''));cur=[];n=0}}
+  if(cur.length)ch.push(cur.join(''));
+  return{title:name.replace(/\.txt$/i,''),chapters:ch.map((h,i)=>({t:'Bagian '+(i+1),h}))}
+}
+async function thumb(img){ // img: Blob atau canvas, hasilnya JPEG kecil untuk sampul
+  const b=img instanceof Blob?await createImageBitmap(img):img;
+  const w=300,h=Math.round(b.height*w/b.width),c=document.createElement('canvas');
+  c.width=w;c.height=h;c.getContext('2d').drawImage(b,0,0,w,h);return c.toDataURL('image/jpeg',.8)
+}
+const rel=(base,href)=>decodeURIComponent(new URL(href,'http://x/'+base).pathname.slice(1));
+async function parseEpub(file){
+  if(!window.JSZip)throw new Error('Pustaka EPUB belum termuat. Periksa koneksi.');
+  const z=await JSZip.loadAsync(file);
+  const txt=p=>z.file(p).async('string');
+  const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+  const opfPath=xml(await txt('META-INF/container.xml')).getElementsByTagName('rootfile')[0].getAttribute('full-path');
+  const opf=xml(await txt(opfPath));
+  const man={};for(const i of opf.getElementsByTagName('item'))man[i.getAttribute('id')]=i.getAttribute('href');
+  const t=opf.getElementsByTagNameNS('*','title')[0];
+  let cov=null;const mc=[...opf.getElementsByTagName('meta')].find(m=>m.getAttribute('name')==='cover');
+  for(const i of opf.getElementsByTagName('item')){
+    const a=n=>i.getAttribute(n);
+    if(/^image\//.test(a('media-type')||'')&&(/cover-image/.test(a('properties')||'')||(mc&&a('id')===mc.getAttribute('content'))||(!cov&&/cover/i.test(a('id')+a('href')))))cov=a('href');
+  }
+  let cover;try{if(cov)cover=await thumb(await z.file(rel(opfPath,cov)).async('blob'))}catch(e){}
+  const au=opf.getElementsByTagNameNS('*','creator')[0];
+  const out=[];let k=0;
+  for(const r of opf.getElementsByTagName('itemref')){
+    const href=man[r.getAttribute('idref')];if(!href)continue;
+    const path=rel(opfPath,href);if(!z.file(path))continue;
+    const doc=new DOMParser().parseFromString(await txt(path),'text/html');
+    doc.querySelectorAll('script,style,link,iframe').forEach(e=>e.remove());
+    for(const im of doc.querySelectorAll('img,image')){
+      const a=im.hasAttribute('src')?'src':'xlink:href';const s=im.getAttribute(a)||im.getAttribute('href');
+      try{const f=z.file(rel(path,s));if(f){const b=await f.async('base64');const ext=s.split('.').pop().toLowerCase().replace('jpg','jpeg');im.setAttribute('src','data:image/'+(ext==='svg'?'svg+xml':ext)+';base64,'+b)}}catch(e){}
+      if(im.tagName.toLowerCase()==='image')im.remove();
+    }
+    const body=doc.body;if(!body)continue;
+    if(!body.textContent.trim()&&!body.querySelector('img'))continue;
+    const h=body.querySelector('h1,h2,h3');k++;
+    out.push({t:(h&&h.textContent.trim().slice(0,70))||'Bagian '+k,h:body.innerHTML});
+  }
+  if(!out.length)throw new Error('Isi EPUB tidak terbaca');
+  return{title:(t&&t.textContent.trim())||file.name.replace(/\.epub$/i,''),chapters:out,cover,author:au&&au.textContent.trim()}
+}
+// pdf.js dimuat saat dibutuhkan. Worker-nya dimuat sebagai skrip biasa: bila browser/hosting memblokir Web Worker lintas domain, pdf.js memakainya di thread utama (cara fallback resmi Mozilla)
+const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Gagal memuat '+u.split('/').pop()+' (cek koneksi atau pengaturan jaringan)'));document.head.appendChild(s)});
+let pdfReady;
+const loadPdf=()=>pdfReady||(pdfReady=(async()=>{
+  const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  await loadJs(b+'pdf.min.js');await loadJs(b+'pdf.worker.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.js';
+})().catch(e=>{pdfReady=null;throw e}));
+async function openPdf(buf){
+  await loadPdf();
+  return Promise.race([pdfjsLib.getDocument({data:buf}).promise,new Promise((_,no)=>setTimeout(()=>no(new Error('Pembaca PDF tidak merespons setelah 30 detik')),30000))]);
+}
+// PDF scan tidak punya lapisan teks yang berguna: cek kepadatan teks dulu, kalau tipis tampilkan sebagai gambar (tanpa OCR)
+async function textDensity(pdf){
+  const n=pdf.numPages,picks=[...new Set([1,Math.ceil(n*.25),Math.ceil(n*.5),Math.ceil(n*.75),n])].filter(p=>p>=1&&p<=n),c=[];
+  for(const p of picks){
+    try{const t=await(await pdf.getPage(p)).getTextContent();c.push(t.items.reduce((s,i)=>s+String(i.str||'').replace(/\s/g,'').length,0))}catch(e){c.push(0)}
+  }
+  c.sort((a,b)=>a-b);return c[Math.floor(c.length/2)]||0
+}
+async function parsePdf(file){
+  const buf=await file.arrayBuffer(),pdf=await openPdf(buf.slice(0));
+  const raw=[],freq=new Map(),szOf=new Map(),hist={};let cover;
+  const keep=(ls,n)=>ls.filter(l=>freq.get(l)<Math.max(3,n*.5)); // buang baris yang berulang di banyak halaman (watermark, header)
+  try{const pg=await pdf.getPage(1),vp=pg.getViewport({scale:300/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas'),cx=cv.getContext('2d');cv.width=vp.width;cv.height=vp.height;cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;cover=cv.toDataURL('image/jpeg',.8)}catch(e){}
+  const scan=await textDensity(pdf)<200; // <200 huruf per halaman = hasil scan, bukan teks asli
+  if(!scan)for(let n=1;n<=pdf.numPages;n++){
+    if(n%5===1)msg('PDF: halaman '+n+'/'+pdf.numPages);
+    const tc=await(await pdf.getPage(n)).getTextContent();
+    const lines=[];let line='',y=null,xe=null,sz=0;
+    const mark=()=>{const t=line.trim();if(t){szOf.set(t,Math.max(szOf.get(t)||0,sz));const k=Math.round(sz);hist[k]=(hist[k]||0)+t.length}sz=0};
+    for(const it of tc.items){
+      const yy=it.transform[5],xx=it.transform[4];
+      if(y!==null&&Math.abs(yy-y)>3){mark();lines.push(line);line='';xe=null}
+      // item teks sering terpotong per kata: sisipkan spasi bila ada celah horizontal, jangan sampai kata menempel
+      if(line&&xe!==null&&xx-xe>1&&!/\s$/.test(line)&&!/^\s/.test(it.str))line+=' ';
+      line+=it.str;if(it.str.trim())sz=Math.max(sz,Math.abs(it.transform[3]));y=yy;xe=xx+(it.width||0);
+    }
+    mark();lines.push(line);
+    const ls=lines.map(l=>l.trim()).filter(Boolean);
+    raw.push(ls);new Set(ls).forEach(l=>freq.set(l,(freq.get(l)||0)+1));
+  }
+  // baris dengan huruf jauh lebih besar dari teks isi dijadikan judul (h2)
+  const body=+Object.keys(hist).sort((a,b)=>hist[b]-hist[a])[0]||0;
+  const pages=raw.map(ls=>{let html='',p='';const flush=()=>{if(p)html+='<p>'+esc(p)+'</p>';p=''};for(const l of keep(ls,raw.length)){if(body&&l.length<110&&(szOf.get(l)||0)>=body*1.18&&!/[,;]$/.test(l)){flush();html+='<h2>'+esc(l)+'</h2>';continue}p=p.endsWith('-')?p.slice(0,-1)+l:(p?p+' ':'')+l;if(/[.!?:"”]$/.test(l))flush()}flush();return html});
+  const ch=[];
+  for(let i=0;i<pages.length;i+=10){const h=pages.slice(i,i+10).join('');if(h)ch.push({t:'Hlm '+(i+1)+'–'+Math.min(i+10,pages.length),h})}
+  let img=false;
+  if(!ch.length){img=true;for(let i=1;i<=pdf.numPages;i++)ch.push({t:'Hlm '+i,from:i,to:i})}
+  let title='',author='';try{const m=(await pdf.getMetadata()).info;title=m.Title;author=m.Author}catch(e){}
+  try{await pdf.destroy()}catch(e){} // lepas memori PDF sebelum simpan
+  return{title:title||file.name.replace(/\.pdf$/i,''),chapters:ch,cover,author,pdf:img?buf:undefined}
+}
+async function addFile(f){
+  try{
+    msg('Memproses '+f.name+'…');
+    const b=/\.epub$/i.test(f.name)?await parseEpub(f):/\.pdf$/i.test(f.name)?await parsePdf(f):parseTxt(await f.text(),f.name);
+    const id=Date.now()+Math.random().toString(36).slice(2,6);
+    const rec={id,title:b.title,chapters:b.chapters,cover:b.cover,author:b.author,ci:0,pos:0,added:Date.now()};
+    await put(rec);
+    if(b.pdf)await put({id:id+':pdf',buf:b.pdf});
+    msg('Ditambahkan: '+b.title);
+    if(S.ae&&!/\.epub$/i.test(f.name))await exportEpub(rec,true); // PDF/TXT -> berkas EPUB otomatis
+  }catch(e){console.error(e);msg('Gagal: '+(e&&e.message||e),20000)}
+}
+async function files(list){for(const f of list)await addFile(f);renderLib()}
+
+/* ---------- library ---------- */
+async function renderLib(){
+  const bs=(await all()||[]).filter(b=>b.chapters).sort((a,b)=>(b.last||b.added)-(a.last||a.added));
+  const g=$('#grid');g.innerHTML='';$('#empty').classList.toggle('hide',bs.length>0);
+  for(const b of bs){
+    const p=Math.round(100*(b.ci+b.pos)/b.chapters.length);
+    const d=document.createElement('div');d.className='bk';
+    d.innerHTML=(b.cover?'<img alt="">':'<b></b><small></small>')+'<div class="bar"><i style="width:'+p+'%"></i></div><button class="ex">EPUB</button>'+(b.chapters[0]&&b.chapters[0].h==null?'<button class="oc">OCR</button>':'')+'<button class="del">Hapus</button>';
+    d.title=b.title+' ('+p+'%)';
+    if(b.cover)d.querySelector('img').src=b.cover;else{const h=[...b.title].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,0);d.style.background='linear-gradient(160deg,hsl('+h+' 70% 80%),hsl('+h+' 65% 62%))';d.style.color='hsl('+h+' 45% 24%)';d.querySelector('b').textContent=b.title;d.querySelector('small').textContent=b.author||''}
+    d.onclick=()=>open(b.id);
+    d.querySelector('.ex').onclick=e=>{e.stopPropagation();exportEpub(b)};
+    const oc=d.querySelector('.oc');if(oc)oc.onclick=e=>{e.stopPropagation();oc.textContent=ocrBusy?'OCR':'Batal';ocrBook(b).then(renderLib)};
+    d.querySelector('.del').onclick=async e=>{e.stopPropagation();if(d.dataset.arm){if(book&&book.id===b.id)clearTimeout(st);await del(b.id);await del(b.id+':pdf');await pgClear(b.id);renderLib()}else{d.dataset.arm=1;e.target.textContent='Yakin?';setTimeout(()=>{delete d.dataset.arm;e.target.textContent='Hapus'},2500)}};
+    g.appendChild(d);
+  }
+}
+
+/* ---------- reader ---------- */
+const V=()=>$('#v'),C=()=>$('#c');
+const paged=()=>S.md==='page';
+function style(){
+  const d=document.documentElement;
+  if(S.theme==='auto')d.removeAttribute('data-theme');else d.dataset.theme=S.theme;
+  d.style.setProperty('--bg',S.theme==='custom'?S.bg:'');d.style.setProperty('--fg',S.theme==='custom'?S.fg:'');
+  const c=C();c.style.fontSize=S.fs+'px';c.style.lineHeight=S.lh;c.style.fontFamily=S.ff;c.style.setProperty('--mg',S.mg+'px');c.style.setProperty('--ps',S.ps+'em');c.style.setProperty('--al',S.al);c.style.setProperty('--ti',S.ti);
+  const v=V();v.classList.toggle('sc',!paged());v.style.scrollBehavior=S.an==='s'?'smooth':'auto';
+  const o=$('#ov').style;o.setProperty('--wm',S.wm);o.setProperty('--dm',S.dm);
+}
+function layout(){
+  const v=V(),c=C();
+  if(paged()){const w=v.clientWidth,pad=c.querySelector('img.pg,.hf')?+S.mg:Math.max(+S.mg,(w-S.mw)/2);c.style.setProperty('--mg',pad+'px');c.style.height=v.clientHeight+'px';c.style.columnCount=1;c.style.columnWidth=(w-2*pad)+'px';c.style.columnGap=(2*pad)+'px';c.style.width=w+'px'}
+  else{c.style.setProperty('--mg',S.mg+'px');c.style.height='';c.style.columnCount='';c.style.columnWidth='';c.style.columnGap='';c.style.width=''}
+  fitSpreads();
+}
+// scan buku terbuka (2 halaman buku per gambar): pecah jadi 2 halaman, satu per layar
+function splitSpreads(){
+  if(S.sp==='n')return;
+  C().querySelectorAll('img.pg').forEach(im=>{
+    if(im.naturalWidth<=im.naturalHeight*1.15)return;
+    const fr=document.createDocumentFragment();
+    for(let s=0;s<2;s++){const d=document.createElement('div');d.className='hf';d.dataset.s=s;d.dataset.nw=im.naturalWidth;d.dataset.nh=im.naturalHeight;d.appendChild(im.cloneNode());fr.appendChild(d)}
+    im.replaceWith(fr);
+  });
+}
+function fitSpreads(){
+  const v=V(),c=C(),pg=paged(),pad=parseFloat(c.style.getPropertyValue('--mg'))||+S.mg,cw=Math.min(v.clientWidth,pg?1e9:720)-2*pad,chh=pg?v.clientHeight:1e9;
+  c.querySelectorAll('.hf').forEach(d=>{
+    const nw=d.dataset.nw/2,nh=+d.dataset.nh,k=Math.min(cw/nw,chh/nh),w=Math.floor(nw*k),h=Math.floor(nh*k),i=d.firstChild;
+    d.style.width=w+'px';d.style.height=h+'px';i.style.width=2*w+'px';i.style.height=h+'px';i.style.marginLeft=d.dataset.s==='1'?-w+'px':'0';
+  });
+}
+function getPos(){const v=V(),c=C();return paged()?(c.scrollWidth>v.clientWidth?v.scrollLeft/c.scrollWidth:0):(v.scrollHeight>v.clientHeight?v.scrollTop/v.scrollHeight:0)}
+function setPos(p){
+  const v=V(),c=C();
+  if(paged()){const w=v.clientWidth;v.scrollLeft=Math.max(0,Math.min(Math.round(p*c.scrollWidth/w)*w,c.scrollWidth-w))}
+  else v.scrollTop=p*v.scrollHeight;
+}
+function status(){
+  const n=book.chapters.length,p=getPos();
+  const v=V(),pl=paged()?Math.max(0,Math.ceil((C().scrollWidth-v.scrollLeft-v.clientWidth-4)/v.clientWidth)):-1;
+  $('#chn').textContent=pl>=0?pl+' halaman tersisa di bab ini':'Bab '+(ci+1)+'/'+n;$('#pct').textContent=Math.round(100*(ci+p)/n)+'%';$('#sk').value=Math.round(1000*(ci+p)/n);
+  book.ci=ci;book.pos=p;
+}
+let st;function persist(){status();clearTimeout(st);st=setTimeout(()=>{book.last=Date.now();put(book)},600)}
+async function show(i,p){
+  ci=i;const ch=book.chapters[i];let h=ch.h;
+  if(h==null){msg('Memuat hlm '+ch.from+'…');try{h=await pdfPages(book,ch.from,ch.to)}catch(e){msg('Gagal memuat halaman PDF: '+(e&&e.message||e),20000);return}if(ci!==i)return}
+  C().innerHTML=h;await Promise.all([...C().querySelectorAll('img')].map(im=>im.decode().catch(()=>{})));if(ci!==i)return;
+  C().querySelectorAll('a').forEach(a=>a.removeAttribute('href'));
+  splitSpreads();style();layout();V().scrollLeft=0;V().scrollTop=0;
+  requestAnimationFrame(()=>{setPos(p||0);persist()});
+}
+// PDF hasil scan: halaman digambar sebagai gambar saat dibaca, bukan teks. shortcut: tanpa OCR, jadi tidak ada reflow; upgrade dengan tesseract.js
+let pdfDoc,pdfDocId;
+const pageW=()=>Math.max(720,Math.min(1600,Math.round((V().clientWidth||360)*Math.min(devicePixelRatio||1,2))));
+async function pdfPages(bk,a,b){
+  let h='';
+  for(let n=a;n<=b;n++){
+    const k=bk.id+':pg:'+n;let src=null;
+    try{const c=await pgGet(k);if(c)src=c.src}catch(e){}
+    if(!src){
+      if(!pdfDoc||pdfDocId!==bk.id){
+        if(pdfDoc){try{pdfDoc.destroy()}catch(e){}pdfDoc=null}
+        const r=await get(bk.id+':pdf');if(!r)throw new Error('Berkas PDF tidak ada di penyimpanan');
+        pdfDoc=await openPdf(r.buf.slice(0));pdfDocId=bk.id;
+      }
+      const pg=await pdfDoc.getPage(n),base=pg.getViewport({scale:1}).width;
+      const vp=pg.getViewport({scale:pageW()/base}),cv=document.createElement('canvas'),cx=cv.getContext('2d');
+      cv.width=vp.width;cv.height=vp.height;cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:cx,viewport:vp}).promise;
+      src=cv.toDataURL('image/jpeg',.75);cv.width=cv.height=0;
+      Promise.resolve(pgPut(k,src)).catch(()=>{});
+    }
+    h+='<img class="pg" alt="Halaman '+n+'" src="'+src+'">';
+  }
+  return h;
+}
+/* ---------- OCR: PDF scan -> teks asli ---------- */
+// Butuh internet saat pertama (pustaka + data bahasa). Hanya jalan di versi zip (lokal/hosting), tidak di halaman pratinjau artifact.
+// Hasil per halaman disimpan, jadi bisa dihentikan dan dilanjutkan.
+let ocrBusy=false,ocrStop=false;
+const ocrHtml=t=>t.split(/\n\s*\n/).map(p=>p.split('\n').map(l=>l.trim()).filter(Boolean).reduce((a,l)=>a.endsWith('-')?a.slice(0,-1)+l:(a?a+' ':'')+l,'')).filter(p=>p.length>1).map(p=>'<p>'+esc(p)+'</p>').join('');
+async function ocrBook(b){
+  if(ocrBusy){ocrStop=true;msg('Menghentikan OCR…',4000);return}
+  ocrBusy=true;ocrStop=false;let sch,doc;
+  try{
+    const nums=[];b.chapters.forEach(c=>{for(let n=c.from;n<=c.to;n++)nums.push(n)});
+    const key=n=>b.id+':pg:ocr'+n;
+    msg('Menyiapkan OCR (pertama kali mengunduh data bahasa, puluhan MB)…',900000);
+    if(!window.Tesseract)await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    const lite=S.oq!=='c',nw=lite?1:Math.max(1,Math.min(3,(navigator.hardwareConcurrency||4)-1)),W=lite?1100:1600;
+    sch=Tesseract.createScheduler();
+    for(let i=0;i<nw;i++)sch.addWorker(await Tesseract.createWorker(lite?'ind':'ind+eng'));
+    const r=await get(b.id+':pdf');if(!r)throw new Error('Berkas PDF tidak ada di penyimpanan');
+    doc=await openPdf(r.buf.slice(0));
+    const todo=[];for(const n of nums){let c=null;try{c=await pgGet(key(n))}catch(e){}if(!c)todo.push(n)}
+    const base=nums.length-todo.length;let idx=0,fin=base;const t0=Date.now();
+    const loop=async()=>{while(!ocrStop&&idx<todo.length){
+      const n=todo[idx++],pg=await doc.getPage(n),vp=pg.getViewport({scale:W/pg.getViewport({scale:1}).width}),cv=document.createElement('canvas'),cx=cv.getContext('2d');
+      cv.width=vp.width;cv.height=vp.height;cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:cx,viewport:vp}).promise;
+      const t1=Date.now(),res=await sch.addJob('recognize',cv,{},{text:true});cv.width=cv.height=0;
+      await pgPut(key(n),res.data.text);fin++;
+      if(lite)await new Promise(r=>setTimeout(r,Math.min(3000,(Date.now()-t1)*.6))); // jeda supaya komputer tidak terus-menerus penuh
+      const rate=(fin-base)/((Date.now()-t0)/1000),eta=Math.round((nums.length-fin)/rate/60);
+      msg('OCR '+fin+'/'+nums.length+' halaman, sisa sekitar '+eta+' menit. Klik tombol Batal di sampul untuk berhenti.',900000);
+    }};
+    await Promise.all(Array.from({length:lite?1:nw+1},loop));
+    if(ocrStop){msg('OCR berhenti di '+fin+'/'+nums.length+'. Klik OCR lagi untuk melanjutkan.',15000);return}
+    const ch=[];
+    for(let i=0;i<nums.length;i+=10){let h='';for(const n of nums.slice(i,i+10)){const c=await pgGet(key(n));h+=ocrHtml(c&&c.src||'')}ch.push({t:'Hlm '+nums[i]+'\u2013'+nums[Math.min(i+9,nums.length-1)],h})}
+    b.chapters=ch;b.ocr=1;b.ci=0;b.pos=0;await put(b);
+    msg('OCR selesai: '+b.title,15000);
+    if(S.ae)await exportEpub(b,true);
+  }catch(e){console.error(e);msg('Gagal OCR: '+(e&&e.message||e)+' (OCR perlu internet dan versi zip, bukan pratinjau artifact)',20000)}
+  finally{try{sch&&await sch.terminate()}catch(e){}try{doc&&doc.destroy()}catch(e){}ocrBusy=false}
+}
+/* ---------- ekspor EPUB ---------- */
+let exporting=false;
+const XA=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// HTML dari buku diubah ke XHTML yang sah (XML) supaya tidak ditolak pembaca EPUB
+function xhtml(title,html,z){
+  const d=document.implementation.createHTMLDocument('');
+  d.body.innerHTML=html;
+  d.querySelectorAll('script,style,link,iframe').forEach(e=>e.remove());
+  for(const im of d.querySelectorAll('img')){
+    const m=(im.getAttribute('src')||'').match(/^data:image\/([\w+.-]+);base64,(.+)$/s);
+    if(!m)continue;
+    const ext=m[1]==='svg+xml'?'svg':m[1].replace('jpeg','jpg');
+    const name='img/'+Math.random().toString(36).slice(2,10)+'.'+ext;
+    z.file('OEBPS/'+name,m[2],{base64:true});
+    im.setAttribute('src',name);im.removeAttribute('srcset');
+  }
+  const ser=new XMLSerializer().serializeToString(d.body);
+  const body=ser.replace(/^<body[^>]*>/,'').replace(/<\/body>$/,'');
+  return '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"/><title>'+XA(title)+'</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>\n'+body+'\n</body></html>';
+}
+async function exportEpub(b,auto){
+  if(exporting)return msg('Ekspor masih berjalan…',4000);
+  exporting=true;
+  try{
+    const z=new JSZip();
+    z.file('mimetype','application/epub+zip',{compression:'STORE'});
+    z.file('META-INF/container.xml','<?xml version="1.0" encoding="utf-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+    z.file('OEBPS/style.css','body{margin:0 5%;line-height:1.65;font-family:Georgia,serif}p{margin:0;text-indent:1.4em;text-align:justify;hyphens:auto;-webkit-hyphens:auto}h1+p,h2+p,h3+p{text-indent:0}h1,h2,h3{text-indent:0;text-align:left;line-height:1.25;margin:1.6em 0 .6em;font-family:sans-serif;font-weight:bold;page-break-after:avoid}h2{font-size:1.25em}img{max-width:100%;height:auto;display:block;margin:0 auto}');
+    const files=[];
+    for(let i=0;i<b.chapters.length;i++){
+      const c=b.chapters[i];
+      const h=c.h==null?(msg('Menyiapkan hlm '+c.from+' dari '+b.chapters.length+'…',900000),await pdfPages(b,c.from,c.to)):c.h;
+      const name='c'+i+'.xhtml';
+      z.file('OEBPS/'+name,xhtml(c.t||'Bagian '+(i+1),h,z));
+      files.push(name);
+    }
+    const cover=b.cover&&/^data:image\/jpeg;base64,/.test(b.cover);
+    if(cover)z.file('OEBPS/cover.jpg',b.cover.split(',')[1],{base64:true});
+    const man=files.map((f,i)=>'<item id="c'+i+'" href="'+f+'" media-type="application/xhtml+xml"/>').join('');
+    const spine=files.map((_,i)=>'<itemref idref="c'+i+'"/>').join('');
+    const uid='urn:uuid:'+b.id+'-'+Date.now();
+    z.file('OEBPS/content.opf','<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="id" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'+XA(b.title)+'</dc:title><dc:creator>'+XA(b.author||'Tanpa penulis')+'</dc:creator><dc:language>id</dc:language><dc:identifier id="id">'+uid+'</dc:identifier>'+(cover?'<meta name="cover" content="cover-img"/>':'')+'</metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>'+man+(cover?'<item id="cover-img" href="cover.jpg" media-type="image/jpeg"/><item id="coverpage" href="cover.xhtml" media-type="application/xhtml+xml"/>':'')+'</manifest><spine toc="ncx">'+(cover?'<itemref idref="coverpage"/>':'')+spine+'</spine></package>');
+    if(cover)z.file('OEBPS/cover.xhtml','<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"/><title>'+XA(b.title)+'</title></head><body style="margin:0;text-align:center"><img src="cover.jpg" alt="" style="max-width:100%;height:auto"/></body></html>');
+    z.file('OEBPS/toc.ncx','<?xml version="1.0" encoding="utf-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="'+uid+'"/></head><docTitle><text>'+XA(b.title)+'</text></docTitle><navMap>'+files.map((f,i)=>'<navPoint id="n'+i+'" playOrder="'+(i+1)+'"><navLabel><text>'+XA(b.chapters[i].t||'Bagian '+(i+1))+'</text></navLabel><content src="'+f+'"/></navPoint>').join('')+'</navMap></ncx>');
+    const blob=await z.generateAsync({type:'blob',mimeType:'application/epub+zip'},m=>msg('Membuat EPUB… '+Math.round(m.percent)+'%',900000));
+    const fname=(b.title||'buku').replace(/[\\/:*?"<>|]+/g,'_').slice(0,80)+'.epub';
+    if(!auto&&navigator.canShare&&navigator.canShare({files:[new File([blob],fname,{type:'application/epub+zip'})]})){
+      try{await navigator.share({files:[new File([blob],fname,{type:'application/epub+zip'})],title:fname});msg('EPUB dibagikan: '+fname);return}catch(e){}
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),120000);
+    msg('EPUB siap: '+fname+' ('+Math.round(blob.size/1048576*10)/10+' MB)',20000);
+    return blob;
+  }catch(e){console.error(e);msg('Gagal ekspor: '+(e&&e.message||e),20000)}
+  finally{exporting=false}
+}
+async function open(id){
+  book=await get(id);if(!book)return;pdfDoc=null;pdfDocId=null;
+  $('#lib').classList.add('hide');$('#rd').classList.remove('hide');$('#ttl').textContent=book.title;
+  bars=true;bars2();wake();
+  show(Math.min(book.ci,book.chapters.length-1),book.pos);
+}
+function bars2(){$('#tb').classList.toggle('hide',!bars);$('#bb').classList.toggle('hide',!bars);setTimeout(()=>{layout();},0)}
+const atEnd=()=>{const v=V();return paged()?v.scrollLeft+v.clientWidth>=C().scrollWidth-4:v.scrollTop+v.clientHeight>=v.scrollHeight-4};
+const atStart=()=>(paged()?V().scrollLeft:V().scrollTop)<=4;
+// animasi balik halaman: halaman yang tampil diputar ke samping, isi diganti saat tegak lurus, lalu diputar masuk
+let turning=false;
+async function turn(dir,go){
+  if(turning)return;
+  if(S.an!=='f'||!paged()){await go();return}
+  turning=true;
+  const v=V(),sg=dir>0?-1:1;v.style.transformOrigin=dir>0?'left center':'right center';
+  const run=(a,b,ms,e)=>v.animate([{transform:'rotateY('+a+'deg)',filter:'brightness('+(a?.55:1)+')'},{transform:'rotateY('+b+'deg)',filter:'brightness('+(b?.55:1)+')'}],{duration:ms,easing:e,fill:'forwards'});
+  try{const a1=run(0,sg*90,170,'ease-in');await a1.finished;await go();const a2=run(-sg*90,0,170,'ease-out');a1.cancel();await a2.finished;a2.cancel()}
+  finally{turning=false}
+}
+function next(){
+  if(atEnd()&&ci>=book.chapters.length-1)return msg('Akhir buku');
+  turn(1,()=>{const v=V();if(!atEnd()){v.scrollBy(paged()?{left:v.clientWidth}:{top:v.clientHeight*.9,behavior:'smooth'});setTimeout(persist,350)}else return show(ci+1,0)});
+}
+function prev(){
+  if(atStart()&&ci<=0)return;
+  turn(-1,()=>{const v=V();if(!atStart()){v.scrollBy(paged()?{left:-v.clientWidth}:{top:-v.clientHeight*.9,behavior:'smooth'});setTimeout(persist,350)}else return show(ci-1,.999)});
+}
+function close(){if(wl){try{wl.release()}catch(e){}wl=null}persist();$('#rd').classList.add('hide');$('#lib').classList.remove('hide');['#set','#toc'].forEach(s=>$(s).classList.add('hide'));if(pdfDoc){try{pdfDoc.destroy()}catch(e){}pdfDoc=null;pdfDocId=null}renderLib()}
+
+/* ---------- wiring ---------- */
+$('#oq').value=S.oq;$('#oq').onchange=e=>{S.oq=e.target.value;saveS()};
+$('#ae').checked=!!S.ae;$('#ae').onchange=e=>{S.ae=e.target.checked?1:0;saveS()};
+$('#pick').onclick=()=>$('#f').click();
+$('#f').onchange=e=>{files([...e.target.files]);e.target.value=''};
+const dz=$('#drop');
+['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>files([...e.dataTransfer.files]));
+$('#back').onclick=close;
+$('#v').addEventListener('click',e=>{
+  if(!$('#set').classList.contains('hide')||!$('#toc').classList.contains('hide')){$('#set').classList.add('hide');$('#toc').classList.add('hide');return}
+  const x=e.clientX/innerWidth,z=S.tz/100,go=S.nv!=='swipe';
+  if(go&&x<z)(S.iv==='1'?next:prev)();else if(go&&x>1-z)(S.iv==='1'?prev:next)();else{bars=!bars;bars2()}
+});
+let tx0,ty0;
+V().addEventListener('touchstart',e=>{tx0=e.touches[0].clientX;ty0=e.touches[0].clientY},{passive:true});
+V().addEventListener('touchend',e=>{if(!paged()||S.nv==='tap')return;const dx=e.changedTouches[0].clientX-tx0,dy=e.changedTouches[0].clientY-ty0;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))((dx<0)!==(S.iv==='1')?next:prev)()});
+V().addEventListener('scroll',()=>{if(book)persist()});
+addEventListener('keydown',e=>{if($('#rd').classList.contains('hide'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
+  if(e.key==='Escape')close()});
+let rz;addEventListener('resize',()=>{if(!book)return;clearTimeout(rz);rz=setTimeout(()=>{const p=book.pos;layout();setPos(p)},200)});
+
+const ths=$('#ths');
+for(const [k,c] of Object.entries(THEMES)){const b=document.createElement('button');b.style.background=c;b.title=k;b.textContent=k==='auto'?'A':k==='custom'?'C':'';b.onclick=()=>{S.theme=k;saveS();style()};ths.appendChild(b)}
+$('#aa').onclick=()=>{$('#toc').classList.add('hide');$('#set').classList.toggle('hide')};
+$('#cs').onclick=()=>$('#set').classList.add('hide');
+$('#fs').value=S.fs;$('#lh').value=S.lh;$('#ff').value=S.ff;$('#md').value=S.md;
+const bind=(id,key,num)=>{const e=$('#'+id);e.value=S[key];e.oninput=()=>{S[key]=num?+e.value:e.value;if(key==='bg'||key==='fg')S.theme='custom';saveS();reflow()}};
+[['cbg','bg'],['cfg','fg'],['al','al'],['ti','ti'],['nv','nv'],['iv','iv'],['an','an']].forEach(a=>bind(...a));
+[['mg','mg'],['ps','ps'],['tz','tz'],['mw','mw'],['dm','dm'],['wm','wm']].forEach(a=>bind(a[0],a[1],1));
+$('#gb').onclick=()=>{Object.assign(S,{fs:19,lh:1.7,ff:'Literata,Georgia,serif',al:'justify',ps:0,ti:'1.4em',mg:22});saveS();for(const k of ['fs','lh','ff','al','ps','ti','mg'])$('#'+k).value=S[k];reflow()};
+$('#sp').value=S.sp;$('#sp').onchange=e=>{S.sp=e.target.value;saveS();if(book)show(ci,getPos())};
+$('#fsb').onclick=()=>{const d=document;d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen().catch(()=>{})};
+$('#sk').onchange=e=>{const n=book.chapters.length,t=e.target.value/1000*n,i=Math.min(n-1,Math.floor(t));show(i,t-i)};
+// layar tetap menyala selama membaca
+let wl;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>{wl=null}}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&book&&!$('#rd').classList.contains('hide'))wake()});
+async function useFont(buf,name){const f=new FontFace('RWCustom',buf);await f.load();document.fonts.add(f);if(!$('#fc')){const o=document.createElement('option');o.id='fc';o.value="'RWCustom',serif";$('#ff').appendChild(o)}$('#fc').textContent=name}
+$('#fb').onclick=()=>$('#fi').click();
+$('#fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const buf=await f.arrayBuffer();await useFont(buf.slice(0),f.name);await put({id:'__font',name:f.name,buf});S.ff="'RWCustom',serif";$('#ff').value=S.ff;saveS();reflow()}catch(x){msg('Font gagal dimuat')}};
+function reflow(){const p=book?getPos():0;style();layout();if(book)requestAnimationFrame(()=>{setPos(p);persist()})}
+$('#fs').oninput=e=>{S.fs=+e.target.value;saveS();reflow()};
+$('#lh').oninput=e=>{S.lh=+e.target.value;saveS();reflow()};
+$('#ff').onchange=e=>{S.ff=e.target.value;saveS();reflow()};
+$('#md').onchange=e=>{S.md=e.target.value;saveS();reflow()};
+$('#tocb').onclick=()=>{
+  const t=$('#toc');$('#set').classList.add('hide');
+  if(!t.classList.contains('hide')){t.classList.add('hide');return}
+  t.innerHTML='';book.chapters.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.t;if(i===ci)b.className='cur';b.onclick=()=>{t.classList.add('hide');show(i,0)};t.appendChild(b)});
+  t.classList.remove('hide');const cur=t.querySelector('.cur');if(cur)cur.scrollIntoView({block:'center'});
+};
+
+style();
+openDB().then(async()=>{try{const f=await get('__font');if(f){await useFont(f.buf.slice(0),f.name);$('#ff').value=S.ff}}catch(e){}renderLib()});
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script></body></html>
