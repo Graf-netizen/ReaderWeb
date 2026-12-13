@@ -28,11 +28,12 @@ option{background:var(--card);color:var(--fg)}
 input[type=range]{accent-color:var(--ac)}
 button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .hide{display:none!important}
-#lib{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+#lib{max-width:900px;margin:0 auto;padding:20px 16px 110px}
 #lib h1{margin:0 0 4px;font-size:26px}
 .sub{color:var(--mut);margin:0 0 18px}
-#drop{border:2px dashed var(--bd);border-radius:14px;padding:26px;text-align:center;margin-bottom:22px;color:var(--mut)}
-#drop.on{border-color:var(--ac)}
+#drop{margin-top:28px;color:var(--mut);font-size:14px}#drop summary{cursor:pointer}
+#pick{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--ac);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:3}
+#lib.on{outline:2px dashed var(--ac);outline-offset:-8px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}
 .bk{position:relative;aspect-ratio:2/3;border-radius:4px;overflow:hidden;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);background:var(--card);display:flex;flex-direction:column;justify-content:center;padding:12px;gap:6px}
 .bk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -73,12 +74,14 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 <div id="lib">
   <h1>ReaderWeb</h1>
   <p class="sub">Pembaca ebook offline-first. Berkas tersimpan di perangkatmu, tidak diunggah ke mana pun.</p>
-  <div id="drop"><p style="margin:0 0 12px">Seret berkas <b>.epub</b>, <b>.pdf</b> atau <b>.txt</b> ke sini</p>
-    <button class="p" id="pick">Pilih berkas</button>
-    <label style="display:block;margin-top:12px;font-size:14px"><input type="checkbox" id="ae"> Ubah PDF dan TXT ke EPUB otomatis saat impor</label>
-    <label style="display:block;margin-top:8px;font-size:14px">OCR: <select id="oq"><option value="l">Ringan (pelan, komputer tetap lancar)</option><option value="c">Cepat (berat)</option></select></label><input id="f" type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden></div>
   <div id="grid"></div>
-  <p id="empty" class="sub hide">Belum ada buku. Tambahkan berkas pertamamu di atas.</p>
+  <p id="empty" class="sub hide">Belum ada buku. Ketuk tombol + di kanan bawah untuk menambahkan.</p>
+  <details id="drop"><summary>Pengaturan impor</summary>
+    <label style="display:block;margin-top:12px;font-size:14px"><input type="checkbox" id="ae"> Ubah PDF dan TXT ke EPUB otomatis saat impor</label>
+    <label style="display:block;margin-top:8px;font-size:14px">OCR: <select id="oq"><option value="l">Ringan (pelan, komputer tetap lancar)</option><option value="c">Cepat (berat)</option></select></label>
+  </details>
+  <input id="f" type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" multiple hidden>
+  <button id="pick" aria-label="Tambah buku" title="Tambah buku"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
 <div id="rd" class="hide">
@@ -487,7 +490,7 @@ $('#oq').value=S.oq;$('#oq').onchange=e=>{S.oq=e.target.value;saveS()};
 $('#ae').checked=!!S.ae;$('#ae').onchange=e=>{S.ae=e.target.checked?1:0;saveS()};
 $('#pick').onclick=()=>$('#f').click();
 $('#f').onchange=e=>{files([...e.target.files]);e.target.value=''};
-const dz=$('#drop');
+const dz=$('#lib');
 ['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')}));
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('on')}));
 dz.addEventListener('drop',e=>files([...e.dataTransfer.files]));
