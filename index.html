@@ -461,7 +461,7 @@ const atStart=()=>(paged()?V().scrollLeft:V().scrollTop)<=4;
 let turning=false;
 async function turn(dir,go){
   if(turning)return;
-  if(S.an!=='f'||!paged()){await go();return}
+  if(S.an!=='f'||!paged()){turning=true;try{await go();if(S.an==='s')await new Promise(r=>setTimeout(r,300))}finally{turning=false}return}
   turning=true;
   const v=V(),sg=dir>0?-1:1;v.style.transformOrigin=dir>0?'left center':'right center';
   const run=(a,b,ms,e)=>v.animate([{transform:'rotateY('+a+'deg)',filter:'brightness('+(a?.55:1)+')'},{transform:'rotateY('+b+'deg)',filter:'brightness('+(b?.55:1)+')'}],{duration:ms,easing:e,fill:'forwards'});
@@ -470,11 +470,11 @@ async function turn(dir,go){
 }
 function next(){
   if(atEnd()&&ci>=book.chapters.length-1)return msg('Akhir buku');
-  turn(1,()=>{const v=V();if(!atEnd()){v.scrollBy(paged()?{left:v.clientWidth}:{top:v.clientHeight*.9,behavior:'smooth'});setTimeout(persist,350)}else return show(ci+1,0)});
+  turn(1,()=>{const v=V();if(!atEnd()){v.scrollTo(paged()?{left:(Math.round(v.scrollLeft/v.clientWidth)+1)*v.clientWidth}:{top:v.scrollTop+v.clientHeight*.9,behavior:'smooth'});setTimeout(persist,350)}else return show(ci+1,0)});
 }
 function prev(){
   if(atStart()&&ci<=0)return;
-  turn(-1,()=>{const v=V();if(!atStart()){v.scrollBy(paged()?{left:-v.clientWidth}:{top:-v.clientHeight*.9,behavior:'smooth'});setTimeout(persist,350)}else return show(ci-1,.999)});
+  turn(-1,()=>{const v=V();if(!atStart()){v.scrollTo(paged()?{left:(Math.round(v.scrollLeft/v.clientWidth)-1)*v.clientWidth}:{top:v.scrollTop-v.clientHeight*.9,behavior:'smooth'});setTimeout(persist,350)}else return show(ci-1,.999)});
 }
 function close(){if(wl){try{wl.release()}catch(e){}wl=null}persist();$('#rd').classList.add('hide');$('#lib').classList.remove('hide');['#set','#toc'].forEach(s=>$(s).classList.add('hide'));if(pdfDoc){try{pdfDoc.destroy()}catch(e){}pdfDoc=null;pdfDocId=null}renderLib()}
 
@@ -496,7 +496,8 @@ $('#v').addEventListener('click',e=>{
 let tx0,ty0;
 V().addEventListener('touchstart',e=>{tx0=e.touches[0].clientX;ty0=e.touches[0].clientY},{passive:true});
 V().addEventListener('touchend',e=>{if(!paged()||S.nv==='tap')return;const dx=e.changedTouches[0].clientX-tx0,dy=e.changedTouches[0].clientY-ty0;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy))((dx<0)!==(S.iv==='1')?next:prev)()});
-V().addEventListener('scroll',()=>{if(book)persist()});
+// setelah gulir berhenti, rapikan posisi ke batas halaman (mencegah dua halaman terpotong saat ketukan beruntun)
+let snapT;V().addEventListener('scroll',()=>{if(book)persist();clearTimeout(snapT);snapT=setTimeout(()=>{const v=V(),w=v.clientWidth,t=Math.round(v.scrollLeft/w)*w;if(book&&paged()&&!turning&&Math.abs(v.scrollLeft-t)>2)v.scrollTo({left:t,behavior:'auto'})},200)});
 addEventListener('keydown',e=>{if($('#rd').classList.contains('hide'))return;
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
   if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
