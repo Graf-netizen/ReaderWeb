@@ -1,4 +1,4 @@
-const C = 'readerweb-v10';
+const C = 'readerweb-v11';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest',
   'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',

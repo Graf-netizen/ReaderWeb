@@ -8,7 +8,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#fafafa;--fg:#1d1d1f;--mut:#6b6b72;--card:#fff;--bd:#ddd;--ac:#2f6fed;box-sizing:border-box}
-:root:not([data-theme="light"]){color-scheme:light dark}
+:root:not([data-theme]){color-scheme:light dark}
+:root[data-theme=light],:root[data-theme=sepia]{color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#17171a;--fg:#e4e4e6;--mut:#9a9aa2;--card:#222226;--bd:#35353a;--ac:#6b9bff}}
 :root[data-theme=light]{--bg:#fafafa;--fg:#1d1d1f;--mut:#6b6b72;--card:#fff;--bd:#ddd;--ac:#2f6fed}
 :root[data-theme=sepia]{--bg:#f4ecd8;--fg:#4a3b2a;--mut:#8a7860;--card:#efe4cb;--bd:#d9c9a5;--ac:#a0561c}
@@ -22,6 +23,9 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:16px system-ui,-apple-system,"Segoe UI",sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 button,select,input{font:inherit;color:inherit}
 button{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 14px;cursor:pointer}
+select{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;max-width:100%}
+option{background:var(--card);color:var(--fg)}
+input[type=range]{accent-color:var(--ac)}
 button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .hide{display:none!important}
 #lib{max-width:900px;margin:0 auto;padding:20px 16px 40px}
